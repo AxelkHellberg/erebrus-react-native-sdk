@@ -3,11 +3,27 @@ React Native SDK for implementing Erebrus dVPN in Android and iOS apps
 
 ## Installation
 
+The SDK's QR component requires `react-native-svg` in the host app. Install it
+alongside the SDK:
+
 ```bash
-npm install erebrus-react-native-sdk
+npm install erebrus-react-native-sdk react-native-svg
 # or
-yarn add erebrus-react-native-sdk
+yarn add erebrus-react-native-sdk react-native-svg
 ```
+
+`react-native-svg` is a required peer (version 14 or later), including when the app
+does not display a QR code, because the SDK imports the QR component at startup.
+Choose an SVG version that supports your app's React Native version using the
+[upstream compatibility table](https://github.com/software-mansion/react-native-svg#supported-react-native-versions).
+For an existing app, pin that compatible SVG version in the install command
+instead of assuming the latest release supports your native runtime.
+
+On iOS, run `pod install` from the app's `ios` directory after installing the
+packages. Rebuild the native app on iOS and Android; reloading JavaScript alone
+does not install the SVG native module. Follow the
+[SVG installation instructions](https://github.com/software-mansion/react-native-svg#installation)
+for platform-specific setup.
 
 ## Features
 

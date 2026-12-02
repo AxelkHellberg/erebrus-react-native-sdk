@@ -12,7 +12,9 @@
   "scripts": {
     "build": "tsc",
     "prepare": "npm run build",
-    "test": "jest"
+    "test": "jest",
+    "check:package": "node scripts/check-package.cjs",
+    "test:package": "node --test scripts/check-package.test.cjs"
   },
   "keywords": [
     "react-native",

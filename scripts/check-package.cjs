@@ -18,20 +18,29 @@ function sourceOutputs(directory, relative = '') {
 
 function checkPackage(directory = process.cwd()) {
   const manifest = JSON.parse(readFileSync(path.join(directory, 'package.json'), 'utf8'));
-  const args = ['pack', '--dry-run', '--ignore-scripts', '--json'];
   // npm supplies its CLI path to npm scripts, including on Windows.
   const executable = process.env.npm_execpath ? process.execPath : 'npm';
-  const commandArgs = process.env.npm_execpath ? [process.env.npm_execpath, ...args] : args;
-  const result = spawnSync(executable, commandArgs, {
-    cwd: directory,
-    encoding: 'utf8',
-    timeout: 60_000,
-    maxBuffer: 4 * 1024 * 1024,
-    env: { ...process.env, npm_config_update_notifier: 'false' },
-  });
-  if (result.error) throw result.error;
-  assert.equal(result.status, 0, `npm pack failed: ${result.stderr.trim()}`);
-  const packages = JSON.parse(result.stdout);
+  const runNpm = args => {
+    const commandArgs = process.env.npm_execpath ? [process.env.npm_execpath, ...args] : args;
+    const result = spawnSync(executable, commandArgs, {
+      cwd: directory,
+      encoding: 'utf8',
+      timeout: 60_000,
+      maxBuffer: 4 * 1024 * 1024,
+      env: { ...process.env, npm_config_update_notifier: 'false' },
+    });
+    if (result.error) throw result.error;
+    assert.equal(result.status, 0, `npm ${args[0]} failed: ${result.stderr.trim()}`);
+    return result.stdout.trim();
+  };
+  // Older npm/pacote versions can run prepare even with --ignore-scripts.
+  // Refuse before packing instead of relying on that flag alone.
+  const version = runNpm(['--version']);
+  const parts = /^(\d+)\.(\d+)\.(\d+)$/.exec(version);
+  assert.ok(parts && (Number(parts[1]) > 11 ||
+    (Number(parts[1]) === 11 && Number(parts[2]) >= 9)),
+  `Package checks require npm 11.9.0 or later to skip lifecycle scripts (found ${version}).`);
+  const packages = JSON.parse(runNpm(['pack', '--dry-run', '--ignore-scripts', '--json']));
   assert.equal(packages.length, 1, 'Expected one packed SDK');
   const files = new Set(packages[0].files.map(file => file.path));
   const unexpected = [...files].filter(file =>

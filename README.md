@@ -324,8 +324,10 @@ MIT
 ## Package verification
 
 Run `npm run test:package` and `npm run check:package` from the checkout before
-publishing. These dependency-free checks also run in pull-request CI on Node 22
-and 24. They inspect `npm pack --dry-run --ignore-scripts --json`: the package may
+publishing, using npm 11.9.0 or later. Older npm versions can execute `prepare`
+despite `--ignore-scripts`, so the checker refuses them before packing. These
+dependency-free checks also run in pull-request CI on Node 22 and 24 with npm
+11.9.0. They inspect `npm pack --dry-run --ignore-scripts --json`: the package may
 contain only `package.json`, `README.md`, `LICENSE`, and `dist/**`. The declared
 runtime/type entrypoints and the JavaScript/declaration outputs for every source
 module must be present. Examples, source, tests, and local settings stay outside

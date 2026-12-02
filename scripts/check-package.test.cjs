@@ -82,3 +82,20 @@ test('the CLI exits unsuccessfully for an invalid tarball surface', t => {
   assert.equal(result.status, 1);
   assert.match(result.stderr, /Unexpected packed files: example\/App\.tsx/);
 });
+
+test('refuses older npm before it can pack or execute prepare', t => {
+  const directory = fixture(t);
+  const cli = path.join(directory, 'old-npm.cjs');
+  const marker = path.join(directory, 'pack-attempted');
+  writeFileSync(cli, `
+    if (process.argv[2] === '--version') console.log('10.9.6');
+    else require('node:fs').writeFileSync(${JSON.stringify(marker)}, 'unexpected pack');
+  `);
+  const result = spawnSync(process.execPath, [path.join(__dirname, 'check-package.cjs')], {
+    cwd: directory, encoding: 'utf8', timeout: 65_000,
+    env: { ...process.env, npm_execpath: cli },
+  });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /require npm 11\.9\.0 or later/);
+  assert.throws(() => readFileSync(marker), { code: 'ENOENT' });
+});

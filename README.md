@@ -327,3 +327,20 @@ The SDK includes TypeScript types for all components and functions:
 ## License
 
 MIT
+
+## Package verification
+
+Run `npm run test:package` and `npm run check:package` from the checkout before
+publishing, using npm 11.9.0 or later. Older npm versions can execute `prepare`
+despite `--ignore-scripts`, so the checker refuses them before packing. These
+dependency-free checks also run in pull-request CI on Node 22 and 24 with npm
+11.9.0. They inspect `npm pack --dry-run --ignore-scripts --json`: the package may
+contain only `package.json`, `README.md`, `LICENSE`, and `dist/**`. The declared
+runtime/type entrypoints and the JavaScript/declaration outputs for every source
+module must be present. Examples, source, tests, and local settings stay outside
+the package.
+
+This checks the package boundary and missing build artifacts. It does not compile
+the source, prove that existing output is current, or test consumer dependency
+resolution or native behavior. Run `npm run build` separately after source changes;
+the pack check deliberately skips lifecycle scripts and does not publish anything.

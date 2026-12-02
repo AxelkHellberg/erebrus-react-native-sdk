@@ -4,10 +4,17 @@
   "description": "React Native SDK for Erebrus VPN",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
   "scripts": {
     "build": "tsc",
     "prepare": "npm run build",
-    "test": "jest"
+    "test": "jest",
+    "check:package": "node scripts/check-package.cjs",
+    "test:package": "node --test scripts/check-package.test.cjs"
   },
   "keywords": [
     "react-native",

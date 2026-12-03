@@ -119,6 +119,8 @@ const CreateClient = () => {
 
 `ClientCreator` allows one client-creation request at a time, including response-body processing. Additional taps while it is pending do not create another client. The control becomes available again after success or failure.
 
+`onClientCreated` may return a promise. A thrown error or rejected promise from this application callback does not undo successful client creation: the configuration and QR code remain available, and a warning tells you to check the application before creating another client. Callback failures are not logged with their error details or retried. Pending callbacks do not keep the creation control busy or extend its network deadline, and late failures are ignored after unmount, an authentication change, or a newer creation attempt.
+
 Changing the authentication token or gateway clears the displayed client configuration and cancels the pending creation attempt. Unmounting also cancels it. Cancellation clears the deadline, attempts to abort the network request when supported, and prevents late responses or retained handlers from delivering obsolete configurations. It cannot undo a client already created on the gateway, and the SDK does not retry automatically; check the gateway before manually retrying an uncertain creation.
 
 ### Displaying VPN Status

@@ -195,7 +195,7 @@ const ClientCreator = ({ apiConfig, onClientCreated, theme = {
             react_native_1.Alert.alert('Error', 'Please select a node first');
             return;
         }
-        const generation = creationGeneration.current;
+        const generation = ++creationGeneration.current;
         let cancelled = false;
         const isCurrent = () => !cancelled && mounted.current && generation === creationGeneration.current;
         const attempt = { cancel: () => { } };
@@ -288,7 +288,19 @@ Endpoint = ${endpointHost}:${vpnConfig.serverPort}
 PersistentKeepalive = ${vpnConfig.persistentKeepalive}`;
                 setConfigFile(configFile);
                 setShowQrCode(true);
-                onClientCreated({ configFile, vpnConfig });
+                const reportDeliveryFailure = () => {
+                    if (!isCurrent())
+                        return;
+                    react_native_1.Alert.alert('Client created', 'The VPN client was created, but the application callback failed. Check the application before creating another client.');
+                };
+                // Application failures do not undo the successful gateway creation.
+                // Observe async failures without extending the request's busy state.
+                try {
+                    void Promise.resolve(onClientCreated({ configFile, vpnConfig })).catch(reportDeliveryFailure);
+                }
+                catch {
+                    reportDeliveryFailure();
+                }
             }
             else {
                 const errorText = await Promise.race([response.text(), deadline]);

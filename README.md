@@ -3,6 +3,8 @@ React Native SDK for implementing Erebrus dVPN in Android and iOS apps
 
 ## Installation
 
+Requires React 18.2.0 or later and React Native 0.72.0 or later, matching the peer requirements of the native WireGuard bridge.
+
 ```bash
 npm install erebrus-react-native-sdk
 # or

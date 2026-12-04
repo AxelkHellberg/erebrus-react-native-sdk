@@ -244,7 +244,7 @@ export const ClientCreator: React.FC<ClientCreatorProps> = ({
         const client = payload?.client;
         const isText = (value: unknown): value is string =>
           typeof value === 'string' && value.trim().length > 0;
-        if (!Array.isArray(client?.Address) || !isText(client.Address[0]) ||
+        if (!Array.isArray(client?.Address) || client.Address.length === 0 || !client.Address.every(isText) ||
             !isText(client.PresharedKey) || !isText(payload?.serverPublicKey) ||
             !isText(payload?.endpoint)) {
           throw new Error('Invalid VPN client response');
@@ -255,7 +255,7 @@ export const ClientCreator: React.FC<ClientCreatorProps> = ({
           !(endpoint.startsWith('[') && endpoint.endsWith(']')) ? `[${endpoint}]` : endpoint;
         const configFile = `
 [Interface]
-Address = ${client.Address[0]}
+Address = ${client.Address.join(', ')}
 PrivateKey = ${keys.privKey}
 DNS = 1.1.1.1
 

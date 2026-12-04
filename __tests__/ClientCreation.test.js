@@ -173,6 +173,11 @@ describe('ClientCreator creation ownership', () => {
     ['empty addresses', body => { body.payload.client.Address = []; }],
     ['non-text address', body => { body.payload.client.Address = [42]; }],
     ['blank address', body => { body.payload.client.Address = ['  ']; }],
+    ['non-text secondary address', body => { body.payload.client.Address.push(42); }],
+    ['null secondary address', body => { body.payload.client.Address.push(null); }],
+    ['blank secondary address', body => { body.payload.client.Address.push('  '); }],
+    ['empty secondary address', body => { body.payload.client.Address.push(''); }],
+    ['object secondary address', body => { body.payload.client.Address.push({ address: 'fd00::2/128' }); }],
     ['missing server key', body => { delete body.payload.serverPublicKey; }],
     ['non-text server key', body => { body.payload.serverPublicKey = {}; }],
     ['missing endpoint', body => { delete body.payload.endpoint; }],
@@ -196,6 +201,43 @@ describe('ClientCreator creation ownership', () => {
     await act(async () => { await button().props.onPress(); });
     expect(onClientCreated.mock.calls[0][0].vpnConfig).toMatchObject({ address: '10.0.0.2/32', serverAddress: 'vpn.test', publicKey: 'server', presharedKey: 'psk' });
     expect(renderer.root.findAllByType('QRCode')).toHaveLength(1);
+  });
+
+  test.each([
+    [['10.0.0.2/32']],
+    [['10.0.0.2/32', 'fd00::2/128']],
+    [['fd00::2/128', '10.0.0.2/32']],
+    [['10.0.0.2/32', 'fd00::2/128', '10.0.1.2/32']],
+  ])('exports every interface address from %j', async addresses => {
+    const body = await result().json(); body.payload.client.Address = [...addresses];
+    global.fetch.mockResolvedValueOnce({ status: 200, json: async () => body });
+    await act(async () => { await button().props.onPress(); });
+    expect(onClientCreated).toHaveBeenCalledTimes(1);
+    const delivered = onClientCreated.mock.calls[0][0];
+    expect(delivered.configFile.split('\n').find(line => line.startsWith('Address = '))).toBe(`Address = ${addresses.join(', ')}`);
+    // Keep the existing single-address callback contract unchanged.
+    expect(delivered.vpnConfig.address).toBe(addresses[0]);
+    expect(renderer.root.findByType('QRCode').props.value).toBe(delivered.configFile);
+    expect(Alert.alert).not.toHaveBeenCalled();
+    expect(body.payload.client.Address).toEqual(addresses);
+  });
+
+  test.each([
+    ['2001:db8::1', '[2001:db8::1]'],
+    ['[2001:db8::1]', '[2001:db8::1]'],
+    ['::1', '[::1]'],
+    ['vpn.test', 'vpn.test'],
+    ['192.0.2.1', '192.0.2.1'],
+  ])('exports an unambiguous peer endpoint for %s', async (endpoint, expectedHost) => {
+    const body = await result().json(); body.payload.endpoint = endpoint;
+    global.fetch.mockResolvedValueOnce({ status: 200, json: async () => body });
+    await act(async () => { await button().props.onPress(); });
+    expect(onClientCreated).toHaveBeenCalledTimes(1);
+    const delivered = onClientCreated.mock.calls[0][0];
+    expect(delivered.configFile.split('\n').find(line => line.startsWith('Endpoint = '))).toBe(`Endpoint = ${expectedHost}:51820`);
+    expect(delivered.vpnConfig.serverAddress).toBe(endpoint);
+    expect(delivered.vpnConfig.serverPort).toBe(51820);
+    expect(renderer.root.findByType('QRCode').props.value).toBe(delivered.configFile);
   });
 
 });

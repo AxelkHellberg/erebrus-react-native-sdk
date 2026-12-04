@@ -21,6 +21,7 @@ import { generateKeyPair } from 'curve25519-js';
 import QRCode from 'react-native-qrcode-svg';
 import { Auth } from './Auth';
 import type { Theme } from '../types/theme';
+import { resolveTheme } from '../resolveTheme';
 // @ts-ignore
 
 interface Node {
@@ -76,15 +77,14 @@ export const ClientCreator: React.FC<ClientCreatorProps> = ({
   onClientCreated,
   theme,
 }) => {
-  const resolvedTheme = {
+  const resolvedTheme = resolveTheme({
     surface: '#ffffff',
     background: '#f5f5f5',
     text: '#000000',
     textSecondary: '#6b7280',
     primary: '#6366f1',
     border: '#e5e7eb',
-    ...theme,
-  };
+  }, theme);
   const [newClientName, setNewClientName] = useState('');
   const [selectedRegion, setSelectedRegion] = useState('');
   const [isCreatingClient, setIsCreatingClient] = useState(false);

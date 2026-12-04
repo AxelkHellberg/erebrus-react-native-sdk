@@ -48,6 +48,7 @@ const axios_1 = __importDefault(require("axios"));
 const curve25519_js_1 = require("curve25519-js");
 const react_native_qrcode_svg_1 = __importDefault(require("react-native-qrcode-svg"));
 const Auth_1 = require("./Auth");
+const resolveTheme_1 = require("../resolveTheme");
 const REGIONS = [
     { id: "SG", name: "Singapore" },
     { id: "IN", name: "India" },
@@ -59,15 +60,14 @@ const REGIONS = [
     { id: "DE", name: "Germany" },
 ];
 const ClientCreator = ({ apiConfig, onClientCreated, theme, }) => {
-    const resolvedTheme = {
+    const resolvedTheme = (0, resolveTheme_1.resolveTheme)({
         surface: '#ffffff',
         background: '#f5f5f5',
         text: '#000000',
         textSecondary: '#6b7280',
         primary: '#6366f1',
         border: '#e5e7eb',
-        ...theme,
-    };
+    }, theme);
     const [newClientName, setNewClientName] = (0, react_1.useState)('');
     const [selectedRegion, setSelectedRegion] = (0, react_1.useState)('');
     const [isCreatingClient, setIsCreatingClient] = (0, react_1.useState)(false);

@@ -87,6 +87,65 @@ describe.each(['src', 'dist'])('%s authentication fallback theme', (entry) => {
     expect(style(renderer.root.findAllByType('TextInput')[0]).borderColor).toBe('#e5e7eb');
   });
 
+  test('keeps standalone Auth colors when optional overrides are undefined', async () => {
+    await act(async () => {
+      renderer = create(React.createElement(Auth, {
+        onTokenReceived: jest.fn(),
+        theme: { primary: undefined, background: undefined },
+      }));
+    });
+    expect(style(renderer.root.findByType('View')).backgroundColor).toBe('#f5f5f5');
+    expect(style(renderer.root.findByType('TouchableOpacity')).backgroundColor).toBe('#007AFF');
+  });
+
+  test('keeps ClientCreator colors when optional overrides are undefined', async () => {
+    await renderClient({
+      surface: undefined, background: undefined, text: undefined,
+      textSecondary: undefined, primary: undefined, border: undefined,
+    }, 'test-token');
+    expect(style(renderer.root.findAllByType('ScrollView')[0]).backgroundColor).toBe('#f5f5f5');
+    expect(style(findText(renderer, 'Create New Client')).color).toBe('#000000');
+    expect(style(renderer.root.findByType('TextInput')).backgroundColor).toBe('#f5f5f5');
+    expect(style(renderer.root.findByType('TextInput')).borderColor).toBe('#e5e7eb');
+    expect(renderer.root.findByType('TextInput').props.placeholderTextColor).toBe('#6b7280');
+  });
+
+  test('keeps fallback primary and error defaults with undefined overrides', async () => {
+    global.fetch.mockResolvedValue({ ok: false, json: async () => ({ message: 'Unavailable' }) });
+    await renderClient({ primary: undefined, error: undefined });
+    expect(style(renderer.root.findByType('TouchableOpacity')).backgroundColor).toBe('#6366f1');
+    await act(async () => renderer.root.findByType('TouchableOpacity').props.onPress());
+    expect(style(findText(renderer, 'Unavailable')).color).toBe('#ef4444');
+  });
+
+  test('keeps the success default when an optional override is undefined', async () => {
+    global.fetch
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ api_key: 'test-key' }) })
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ payload: { token: 'test-token' } }) });
+    await renderClient({ success: undefined });
+    const fallback = renderer.root.findByType(Auth);
+    await act(async () => renderer.update(React.createElement(Auth, {
+      ...fallback.props, onTokenReceived: jest.fn(),
+    })));
+    await act(async () => renderer.root.findByType('TouchableOpacity').props.onPress());
+    expect(style(findText(renderer, 'Token generated!')).color).toBe('#10b981');
+  });
+
+  test('preserves explicit empty-string overrides', async () => {
+    await act(async () => {
+      renderer = create(React.createElement(Auth, {
+        onTokenReceived: jest.fn(), theme: { primary: '', background: '' },
+      }));
+    });
+    expect(style(renderer.root.findByType('View')).backgroundColor).toBe('');
+    expect(style(renderer.root.findByType('TouchableOpacity')).backgroundColor).toBe('');
+    await act(async () => renderer.unmount());
+    renderer = undefined;
+    await renderClient({ primary: '', background: '' });
+    expect(style(renderer.root.findByType('ScrollView')).backgroundColor).toBe('');
+    expect(style(renderer.root.findByType('TouchableOpacity')).backgroundColor).toBe('');
+  });
+
   test('preserves standalone Auth default primary and fallback default primary', async () => {
     await act(async () => {
       renderer = create(React.createElement(Auth, { onTokenReceived: jest.fn() }));

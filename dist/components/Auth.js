@@ -36,6 +36,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.Auth = void 0;
 const react_1 = __importStar(require("react"));
 const react_native_1 = require("react-native");
+const resolveTheme_1 = require("../resolveTheme");
 const defaultTheme = {
     background: '#f5f5f5',
     surface: '#ffffff',
@@ -49,7 +50,7 @@ const Auth = ({ onTokenReceived, theme }) => {
     const [isLoading, setIsLoading] = (0, react_1.useState)(false);
     const [status, setStatus] = (0, react_1.useState)('idle');
     const [errorMsg, setErrorMsg] = (0, react_1.useState)(null);
-    const resolvedTheme = { ...defaultTheme, ...theme };
+    const resolvedTheme = (0, resolveTheme_1.resolveTheme)(defaultTheme, theme);
     const handleAuth = async () => {
         setIsLoading(true);
         setStatus('idle');

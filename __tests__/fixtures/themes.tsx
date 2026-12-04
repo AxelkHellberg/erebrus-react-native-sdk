@@ -22,6 +22,11 @@ const sharedTheme: Theme = {
 <ClientCreator {...props} theme={sharedTheme} />;
 <Auth onTokenReceived={() => {}} theme={sharedTheme} />;
 
+// Dynamic optional colors are valid overrides and keep the component defaults when absent.
+const optionalColors: Partial<Theme> = { primary: undefined, background: undefined };
+<ClientCreator {...props} theme={optionalColors} />;
+<Auth onTokenReceived={() => {}} theme={optionalColors} />;
+
 // Invalid values and misspelled properties remain compile-time errors.
 // @ts-expect-error Theme colors must be strings.
 <ClientCreator {...props} theme={{ success: 123 }} />;

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, ActivityIndicator } from 'react-native';
 import type { Theme } from '../types/theme';
+import { resolveTheme } from '../resolveTheme';
 
 interface AuthProps {
   onTokenReceived: (token: string) => void;
@@ -21,7 +22,7 @@ export const Auth: React.FC<AuthProps> = ({ onTokenReceived, theme }) => {
   const [isLoading, setIsLoading] = useState(false);
   const [status, setStatus] = useState<'idle' | 'success' | 'error'>('idle');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const resolvedTheme = { ...defaultTheme, ...theme };
+  const resolvedTheme = resolveTheme(defaultTheme, theme);
 
   const handleAuth = async () => {
     setIsLoading(true);

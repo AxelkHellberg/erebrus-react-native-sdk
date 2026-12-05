@@ -192,7 +192,17 @@ const VPNScreen = () => {
 
       {/* Create Client Modal */}
       {showCreateModal && (
-        <Modal>
+        <Modal
+          visible={showCreateModal}
+          onRequestClose={() => setShowCreateModal(false)}
+        >
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel="Close client creation"
+            onPress={() => setShowCreateModal(false)}
+          >
+            <Text>Close</Text>
+          </TouchableOpacity>
           <ClientCreator
             apiConfig={{
               token,

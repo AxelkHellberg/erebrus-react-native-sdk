@@ -14,7 +14,9 @@
     "prepare": "npm run build",
     "test": "jest",
     "check:package": "node scripts/check-package.cjs",
-    "test:package": "node --test scripts/check-package.test.cjs"
+    "test:package": "node --test scripts/check-package.test.cjs",
+    "check:dist": "node scripts/check-dist.cjs",
+    "test:dist": "node --test scripts/check-dist.test.cjs"
   },
   "keywords": [
     "react-native",

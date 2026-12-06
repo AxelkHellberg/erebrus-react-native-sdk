@@ -23,3 +23,6 @@ jobs:
       - run: npm install --global npm@11.9.0 --ignore-scripts --no-audit --no-fund
       - run: npm run test:package
       - run: npm run check:package
+      - run: npm ci --ignore-scripts --legacy-peer-deps --no-audit --no-fund
+      - run: npm run test:dist
+      - run: npm run check:dist

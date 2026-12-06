@@ -327,3 +327,33 @@ The SDK includes TypeScript types for all components and functions:
 ## License
 
 MIT
+
+## Package verification
+
+Run `npm run test:package` and `npm run check:package` from the checkout before
+publishing, using npm 11.9.0 or later. Older npm versions can execute `prepare`
+despite `--ignore-scripts`, so the checker refuses them before packing. These
+dependency-free checks also run in pull-request CI on Node 22 and 24 with npm
+11.9.0. They inspect `npm pack --dry-run --ignore-scripts --json`: the package may
+contain only `package.json`, `README.md`, `LICENSE`, and `dist/**`. The declared
+runtime/type entrypoints and the JavaScript/declaration outputs for every source
+module must be present. Examples, source, tests, and local settings stay outside
+the package.
+
+Before publishing, also verify that the checked-in runtime and declarations match
+the source:
+
+```sh
+npm ci --ignore-scripts --legacy-peer-deps --no-audit --no-fund
+npm run test:dist
+npm run check:dist
+```
+
+The freshness check uses the lockfile's TypeScript version, compiles into a temporary
+directory, and compares every generated file with `dist`. It reports stale, missing,
+and extra files without rewriting the checkout. Run `npm run build` after source
+changes and review the resulting `dist` diff before checking again. CI performs the
+same checks before any command can rebuild the checked-in output; dependency
+lifecycle scripts remain disabled. The legacy peer option accommodates the existing
+dependency graph and is not a consumer compatibility check. These checks do not run
+native code or publish a package.

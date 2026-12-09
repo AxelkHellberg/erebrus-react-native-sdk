@@ -218,25 +218,15 @@ const ClientCreator = ({ apiConfig, onClientCreated, theme = {
                 const payload = data?.payload;
                 const client = payload?.client;
                 const isText = (value) => typeof value === 'string' && value.trim().length > 0;
-                if (!Array.isArray(client?.Address) || !isText(client.Address[0]) ||
+                if (!Array.isArray(client?.Address) || client.Address.length === 0 || !client.Address.every(isText) ||
                     !isText(client.PresharedKey) || !isText(payload?.serverPublicKey) ||
                     !isText(payload?.endpoint)) {
                     throw new Error('Invalid VPN client response');
                 }
-                const configFile = `
-[Interface]
-Address = ${client.Address[0]}
-PrivateKey = ${keys.privKey}
-DNS = 1.1.1.1
-
-[Peer]
-PublicKey = ${data.payload.serverPublicKey}
-PresharedKey = ${client.PresharedKey}
-AllowedIPs = 0.0.0.0/0, ::/0
-Endpoint = ${data.payload.endpoint}:51820
-PersistentKeepalive = 16`;
-                setConfigFile(configFile);
-                setShowQrCode(true);
+                // WireGuard text endpoints need brackets around IPv6 literals.
+                const endpoint = payload.endpoint;
+                const endpointHost = endpoint.includes(':') &&
+                    !(endpoint.startsWith('[') && endpoint.endsWith(']')) ? `[${endpoint}]` : endpoint;
                 const vpnConfig = {
                     privateKey: keys.privKey,
                     publicKey: data.payload.serverPublicKey,
@@ -249,6 +239,21 @@ PersistentKeepalive = 16`;
                     presharedKey: client.PresharedKey,
                     persistentKeepalive: 16,
                 };
+                const configFile = `
+[Interface]
+Address = ${client.Address.join(', ')}
+PrivateKey = ${keys.privKey}
+DNS = ${vpnConfig.dns.join(', ')}
+MTU = ${vpnConfig.mtu}
+
+[Peer]
+PublicKey = ${data.payload.serverPublicKey}
+PresharedKey = ${client.PresharedKey}
+AllowedIPs = 0.0.0.0/0, ::/0
+Endpoint = ${endpointHost}:51820
+PersistentKeepalive = 16`;
+                setConfigFile(configFile);
+                setShowQrCode(true);
                 onClientCreated({ configFile, vpnConfig });
             }
             else {

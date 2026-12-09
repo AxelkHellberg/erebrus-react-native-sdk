@@ -345,6 +345,8 @@ The SDK includes TypeScript types for all components and functions:
 
 
 Generated WireGuard text configurations bracket IPv6 peer endpoints (for example, `[2001:db8::1]:51820`). The separate `vpnConfig.serverAddress` value is preserved; native IPv6 tunnel support still depends on the platform module.
+
+The text configuration and QR code include the same DNS resolvers (`1.1.1.1`, `8.8.8.8`) and MTU (`1280`) as the returned `vpnConfig`.
 ## License
 
 MIT

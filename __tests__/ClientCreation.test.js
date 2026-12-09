@@ -203,6 +203,28 @@ describe('ClientCreator creation ownership', () => {
     expect(renderer.root.findAllByType('QRCode')).toHaveLength(1);
   });
 
+  test('exports both configured DNS resolvers in the interface and QR code', async () => {
+    global.fetch.mockResolvedValueOnce(result());
+    await act(async () => { await button().props.onPress(); });
+    const delivered = onClientCreated.mock.calls[0][0];
+    const interfaceText = delivered.configFile.split('[Peer]')[0];
+    const dns = interfaceText.split('\n').find(line => line.startsWith('DNS = '));
+    expect(delivered.vpnConfig.dns).toEqual(['1.1.1.1', '8.8.8.8']);
+    expect(dns).toBe(`DNS = ${delivered.vpnConfig.dns.join(', ')}`);
+    expect(renderer.root.findByType('QRCode').props.value).toBe(delivered.configFile);
+  });
+
+  test('exports the native tunnel MTU in the interface and QR code', async () => {
+    global.fetch.mockResolvedValueOnce(result());
+    await act(async () => { await button().props.onPress(); });
+    const delivered = onClientCreated.mock.calls[0][0];
+    const interfaceText = delivered.configFile.split('[Peer]')[0];
+    const mtu = interfaceText.split('\n').find(line => line.startsWith('MTU = '));
+    expect(delivered.vpnConfig.mtu).toBe(1280);
+    expect(mtu).toBe(`MTU = ${delivered.vpnConfig.mtu}`);
+    expect(renderer.root.findByType('QRCode').props.value).toBe(delivered.configFile);
+  });
+
   test.each([
     [['10.0.0.2/32']],
     [['10.0.0.2/32', 'fd00::2/128']],

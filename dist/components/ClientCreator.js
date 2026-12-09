@@ -227,20 +227,6 @@ const ClientCreator = ({ apiConfig, onClientCreated, theme = {
                 const endpoint = payload.endpoint;
                 const endpointHost = endpoint.includes(':') &&
                     !(endpoint.startsWith('[') && endpoint.endsWith(']')) ? `[${endpoint}]` : endpoint;
-                const configFile = `
-[Interface]
-Address = ${client.Address.join(', ')}
-PrivateKey = ${keys.privKey}
-DNS = 1.1.1.1
-
-[Peer]
-PublicKey = ${data.payload.serverPublicKey}
-PresharedKey = ${client.PresharedKey}
-AllowedIPs = 0.0.0.0/0, ::/0
-Endpoint = ${endpointHost}:51820
-PersistentKeepalive = 16`;
-                setConfigFile(configFile);
-                setShowQrCode(true);
                 const vpnConfig = {
                     privateKey: keys.privKey,
                     publicKey: data.payload.serverPublicKey,
@@ -253,6 +239,21 @@ PersistentKeepalive = 16`;
                     presharedKey: client.PresharedKey,
                     persistentKeepalive: 16,
                 };
+                const configFile = `
+[Interface]
+Address = ${client.Address.join(', ')}
+PrivateKey = ${keys.privKey}
+DNS = ${vpnConfig.dns.join(', ')}
+MTU = ${vpnConfig.mtu}
+
+[Peer]
+PublicKey = ${data.payload.serverPublicKey}
+PresharedKey = ${client.PresharedKey}
+AllowedIPs = 0.0.0.0/0, ::/0
+Endpoint = ${endpointHost}:51820
+PersistentKeepalive = 16`;
+                setConfigFile(configFile);
+                setShowQrCode(true);
                 onClientCreated({ configFile, vpnConfig });
             }
             else {

@@ -212,7 +212,7 @@ const App = () => (
 
 `Auth`, `ClientCreator`, `ConnectionButton`, and `StatusCard` accept a theme prop for customization:
 
-`Auth` and `ClientCreator` accept any subset of the exported `Theme` type and keep their defaults for omitted colors or colors set to `undefined`. Explicit string overrides, including empty strings, retain their supplied values. `ClientCreator` also forwards `success` and `error` to its built-in authentication screen, so those status colors can be customized without supplying a full theme:
+All four components accept any subset of the exported `Theme` type and keep their defaults for omitted colors or colors set to `undefined`. For example, passing only `surface` to `StatusCard` preserves its default border, text and status colors. `ClientCreator` also forwards `success` and `error` to its built-in authentication screen, so those status colors can be customized without supplying a full theme:
 
 ```tsx
 <ClientCreator

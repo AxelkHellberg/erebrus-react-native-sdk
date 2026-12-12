@@ -5,19 +5,21 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.StatusCard = void 0;
 const react_1 = __importDefault(require("react"));
+const resolveTheme_1 = require("../resolveTheme");
 const react_native_1 = require("react-native");
 const StatusRow = ({ label, value, valueColor, theme }) => (<react_native_1.View style={styles.statusRow}>
     <react_native_1.Text style={[styles.statusLabel, { color: theme.textSecondary }]}>{label}:</react_native_1.Text>
     <react_native_1.Text style={[styles.statusValue, { color: valueColor || theme.text }]}>{value}</react_native_1.Text>
   </react_native_1.View>);
-const StatusCard = ({ vpnStatus, theme = {
-    surface: '#ffffff',
-    border: '#e5e7eb',
-    text: '#000000',
-    textSecondary: '#6b7280',
-    success: '#10b981',
-    error: '#ef4444',
-}, }) => {
+const StatusCard = ({ vpnStatus, theme: themeOverrides, }) => {
+    const theme = (0, resolveTheme_1.resolveTheme)({
+        surface: '#ffffff',
+        border: '#e5e7eb',
+        text: '#000000',
+        textSecondary: '#6b7280',
+        success: '#10b981',
+        error: '#ef4444',
+    }, themeOverrides);
     const isConnected = vpnStatus?.isConnected;
     const statusColor = isConnected ? theme.success : theme.error;
     const statusText = isConnected ? 'Connected' : 'Disconnected';

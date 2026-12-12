@@ -1,4 +1,6 @@
 import React, { useRef } from 'react';
+import type { Theme } from '../types/theme';
+import { resolveTheme } from '../resolveTheme';
 import {
   View,
   Text,
@@ -14,11 +16,7 @@ interface ConnectionButtonProps {
   isDisconnecting: boolean;
   onConnect: () => void;
   onDisconnect: () => void;
-  theme?: {
-    success: string;
-    error: string;
-    textSecondary: string;
-  };
+  theme?: Partial<Theme>;
 }
 
 export const ConnectionButton: React.FC<ConnectionButtonProps> = ({
@@ -27,12 +25,13 @@ export const ConnectionButton: React.FC<ConnectionButtonProps> = ({
   isDisconnecting,
   onConnect,
   onDisconnect,
-  theme = {
+  theme: themeOverrides,
+}) => {
+  const theme = resolveTheme({
     success: '#10b981',
     error: '#ef4444',
     textSecondary: '#6b7280',
-  },
-}) => {
+  }, themeOverrides);
   const scaleAnim = useRef(new Animated.Value(1)).current;
 
   const handlePress = () => {
@@ -128,4 +127,4 @@ const styles = StyleSheet.create({
     fontSize: 16,
     textAlign: 'center',
   },
-}); 
+});

@@ -1,17 +1,12 @@
 import React from 'react';
+import type { Theme } from '../types/theme';
+import { resolveTheme } from '../resolveTheme';
 import { View, Text, StyleSheet } from 'react-native';
 import { type WireGuardStatus } from 'react-native-wireguard-vpn-connect';
 
 interface StatusCardProps {
   vpnStatus: WireGuardStatus | null;
-  theme?: {
-    surface: string;
-    border: string;
-    text: string;
-    textSecondary: string;
-    success: string;
-    error: string;
-  };
+  theme?: Partial<Theme>;
 }
 
 interface StatusRowProps {
@@ -33,15 +28,16 @@ const StatusRow: React.FC<StatusRowProps> = ({ label, value, valueColor, theme }
 
 export const StatusCard: React.FC<StatusCardProps> = ({
   vpnStatus,
-  theme = {
+  theme: themeOverrides,
+}) => {
+  const theme = resolveTheme({
     surface: '#ffffff',
     border: '#e5e7eb',
     text: '#000000',
     textSecondary: '#6b7280',
     success: '#10b981',
     error: '#ef4444',
-  },
-}) => {
+  }, themeOverrides);
   const isConnected = vpnStatus?.isConnected;
   const statusColor = isConnected ? theme.success : theme.error;
   const statusText = isConnected ? 'Connected' : 'Disconnected';
@@ -116,4 +112,4 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     fontFamily: 'monospace',
   },
-}); 
+});

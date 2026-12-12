@@ -35,12 +35,14 @@ var __importStar = (this && this.__importStar) || (function () {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.ConnectionButton = void 0;
 const react_1 = __importStar(require("react"));
+const resolveTheme_1 = require("../resolveTheme");
 const react_native_1 = require("react-native");
-const ConnectionButton = ({ isConnected, isConnecting, isDisconnecting, onConnect, onDisconnect, theme = {
-    success: '#10b981',
-    error: '#ef4444',
-    textSecondary: '#6b7280',
-}, }) => {
+const ConnectionButton = ({ isConnected, isConnecting, isDisconnecting, onConnect, onDisconnect, theme: themeOverrides, }) => {
+    const theme = (0, resolveTheme_1.resolveTheme)({
+        success: '#10b981',
+        error: '#ef4444',
+        textSecondary: '#6b7280',
+    }, themeOverrides);
     const scaleAnim = (0, react_1.useRef)(new react_native_1.Animated.Value(1)).current;
     const handlePress = () => {
         react_native_1.Animated.sequence([

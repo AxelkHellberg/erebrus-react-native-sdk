@@ -230,6 +230,8 @@ const styles = StyleSheet.create({
     backgroundColor: '#0f172a',
   },
 });
+
+export default App;
 ```
 
 ### Customizing the Theme

@@ -1,7 +1,10 @@
 const React = require('react');
 const { act, create } = require('react-test-renderer');
 
-jest.mock('react-native', () => ({ Alert: { alert: jest.fn() } }), { virtual: true });
+jest.mock('react-native', () => ({
+  Alert: { alert: jest.fn() },
+  AppState: { currentState: 'active', addEventListener: () => ({ remove() {} }) },
+}), { virtual: true });
 jest.mock('react-native-wireguard-vpn-connect', () => ({
   initialize: jest.fn(),
   connect: jest.fn(),

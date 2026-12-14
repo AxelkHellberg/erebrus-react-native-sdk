@@ -292,6 +292,15 @@ are not timed out by this deadline; a pending native connection change continues
 to own the operation. A retained status can be stale, so use a later status
 refresh to confirm the tunnel state.
 
+After initialization, returning to the foreground from an inactive or background
+app state refreshes `vpnStatus`. This picks up tunnel changes made while the app
+was away, using the same status-read deadline and result ordering as manual
+`updateStatus()` calls. Foreground refresh failures retain the last known status
+without a connection alert. This does not continuously poll the tunnel; call
+`updateStatus()` when an additional status check is needed, including changes
+while the app stays active. Use the React Native 0.72+ host required by the native
+WireGuard bridge; foreground handling does not establish older-host support.
+
 ### ConnectionButton
 
 A customizable button component for VPN connection control.

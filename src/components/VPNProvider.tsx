@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useCallback, useEffect, useRef } from 'react';
 import WireGuardVpnModule, { type WireGuardStatus } from "react-native-wireguard-vpn-connect";
-import { Alert } from 'react-native';
+import { Alert, AppState } from 'react-native';
 
 interface VPNConfig {
   privateKey: string;
@@ -146,6 +146,22 @@ export const VPNProvider: React.FC<VPNProviderProps> = ({ children }) => {
       statusAttempt.current?.cancel();
     };
   }, [initializeVPN]);
+
+  useEffect(() => {
+    if (!isInitialized) return;
+    let listening = true;
+    let previousState = AppState.currentState;
+    const subscription = AppState.addEventListener('change', nextState => {
+      if (!listening || !mounted.current) return;
+      const returning = previousState === 'background' || previousState === 'inactive';
+      previousState = nextState;
+      if (returning && nextState === 'active') void updateStatus();
+    });
+    return () => {
+      listening = false;
+      subscription.remove();
+    };
+  }, [isInitialized, updateStatus]);
 
   const value = {
     vpnStatus,

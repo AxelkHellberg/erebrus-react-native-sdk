@@ -160,6 +160,24 @@ const VPNProvider = ({ children }) => {
             statusAttempt.current?.cancel();
         };
     }, [initializeVPN]);
+    (0, react_1.useEffect)(() => {
+        if (!isInitialized)
+            return;
+        let listening = true;
+        let previousState = react_native_1.AppState.currentState;
+        const subscription = react_native_1.AppState.addEventListener('change', nextState => {
+            if (!listening || !mounted.current)
+                return;
+            const returning = previousState === 'background' || previousState === 'inactive';
+            previousState = nextState;
+            if (returning && nextState === 'active')
+                void updateStatus();
+        });
+        return () => {
+            listening = false;
+            subscription.remove();
+        };
+    }, [isInitialized, updateStatus]);
     const value = {
         vpnStatus,
         isConnecting,

@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useCallback, useEffect, useRef } from 'react';
-import WireGuardVpnModule, { type WireGuardStatus } from "react-native-wireguard-vpn-connect";
+import WireGuardVpnModule from "react-native-wireguard-vpn-connect";
+import type { WireGuardStatus } from '../types/status';
 import { Alert } from 'react-native';
 
 interface VPNConfig {

@@ -282,6 +282,13 @@ A hook that provides access to VPN functionality.
 - `disconnectVPN`: Function to disconnect from VPN
 - `updateStatus`: Function to update VPN status
 
+`vpnStatus` uses the SDK's exported `WireGuardStatus` contract: `isConnected` is
+boolean, and `tunnelState`, `error` and `vpnPermissionGranted` are optional. The
+provider preserves native tunnel-state strings, including iOS values such as
+`ACTIVE`, `INACTIVE`, `CONNECTING` and `DISCONNECTING`, alongside Android values
+such as `UP` and `DOWN`. Check `isConnected` for the connection flag and handle
+missing or unfamiliar tunnel-state text when displaying platform details.
+
 Connection changes are single flight per provider: while a connect or disconnect
 and its status refresh are pending, additional connection-change calls return
 without starting another native operation. Use `isConnecting` and `isDisconnecting`

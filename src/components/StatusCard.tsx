@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
-import { type WireGuardStatus } from 'react-native-wireguard-vpn-connect';
+import type { WireGuardStatus } from '../types/status';
 
 interface StatusCardProps {
   vpnStatus: WireGuardStatus | null;
@@ -116,4 +116,4 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     fontFamily: 'monospace',
   },
-}); 
+});

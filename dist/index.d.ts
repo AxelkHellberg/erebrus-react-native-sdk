@@ -3,7 +3,7 @@ export { ClientCreator } from './components/ClientCreator';
 export { ConnectionButton } from './components/ConnectionButton';
 export { StatusCard } from './components/StatusCard';
 export { Auth } from './components/Auth';
-export type { WireGuardStatus } from 'react-native-wireguard-vpn-connect';
+export type { WireGuardStatus } from './types/status';
 export interface VPNConfig {
     privateKey: string;
     publicKey: string;

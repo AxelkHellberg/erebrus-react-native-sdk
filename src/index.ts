@@ -4,7 +4,7 @@ export { ConnectionButton } from './components/ConnectionButton';
 export { StatusCard } from './components/StatusCard';
 export { Auth } from './components/Auth';
 
-export type { WireGuardStatus } from 'react-native-wireguard-vpn-connect';
+export type { WireGuardStatus } from './types/status';
 
 export interface VPNConfig {
   privateKey: string;
@@ -55,4 +55,4 @@ export const defaultTheme: Theme = {
   text: '#000000',
   textSecondary: '#6b7280',
   border: '#e5e7eb',
-}; 
+};

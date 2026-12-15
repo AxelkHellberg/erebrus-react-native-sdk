@@ -1,5 +1,5 @@
 import React from 'react';
-import { type WireGuardStatus } from 'react-native-wireguard-vpn-connect';
+import type { WireGuardStatus } from '../types/status';
 interface StatusCardProps {
     vpnStatus: WireGuardStatus | null;
     theme?: {

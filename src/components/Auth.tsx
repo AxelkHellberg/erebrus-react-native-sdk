@@ -30,10 +30,12 @@ export const Auth: React.FC<AuthProps> = ({
     setStatus('idle');
     setErrorMsg(null);
     setCallbackWarning(null);
-    return () => { mounted.current = false; attempt.current += 1; };
+    return () => {
+      mounted.current = false;
+      attempt.current += 1;
+      cancelPending.current?.();
+    };
   }, [gatewayBaseUrl]);
-
-  useEffect(() => () => { cancelPending.current?.(); }, []);
 
   const handleAuth = async () => {
     if (!mounted.current || inFlight.current) return;

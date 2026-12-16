@@ -134,15 +134,15 @@ describe('Auth gateway ownership', () => {
     jest.restoreAllMocks();
   });
 
-  test('does not create another organization while an old gateway request settles', async () => {
+  test('cancels an old gateway request without automatically creating another organization', async () => {
     let resolve;
     global.fetch.mockReset().mockReturnValueOnce(new Promise(yes => { resolve = yes; }));
     await act(async () => { renderer = create(render('https://old.test/')); });
     let pending;
     act(() => { pending = press(); });
     await act(async () => { renderer.update(render('https://new.test/')); });
-    act(() => { void press(); });
     const calls = global.fetch.mock.calls.length;
+    expect(renderer.root.findByType('TouchableOpacity').props.disabled).toBe(false);
     await act(async () => { resolve(org()); await pending; });
     expect(calls).toBe(1);
     expect(onTokenReceived).not.toHaveBeenCalled();
@@ -317,14 +317,13 @@ describe('Auth gateway ownership', () => {
       expect(onTokenReceived).not.toHaveBeenCalled();
     });
 
-    test('releases an obsolete gateway flow only when its bounded wait ends', async () => {
+    test('releases an obsolete gateway flow and clears its bounded wait', async () => {
       const settle = stall('organization request');
       await act(async () => { renderer = create(render('https://old.test/')); });
       let pending;
       await act(async () => { pending = press(); renderer.update(render('https://new.test/')); });
-      await act(async () => { await press(); });
       expect(global.fetch).toHaveBeenCalledTimes(1);
-      await act(async () => { await jest.advanceTimersByTimeAsync(30_000); });
+      expect(jest.getTimerCount()).toBe(0);
       expect(renderer.root.findByType('TouchableOpacity').props.disabled).toBe(false);
       await act(async () => { settle(); await pending; });
       expect(global.fetch).toHaveBeenCalledTimes(1);

@@ -55,9 +55,12 @@ const Auth = ({ onTokenReceived, gatewayUrl = 'https://gateway.dev.netsepio.com/
         setStatus('idle');
         setErrorMsg(null);
         setCallbackWarning(null);
-        return () => { mounted.current = false; attempt.current += 1; };
+        return () => {
+            mounted.current = false;
+            attempt.current += 1;
+            cancelPending.current?.();
+        };
     }, [gatewayBaseUrl]);
-    (0, react_1.useEffect)(() => () => { cancelPending.current?.(); }, []);
     const handleAuth = async () => {
         if (!mounted.current || inFlight.current)
             return;

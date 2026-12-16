@@ -61,13 +61,16 @@ The Auth component:
 
 Authentication has a 30-second deadline covering both requests and their response
 bodies. Additional taps are ignored until the flow settles or times out. Changing
-the gateway discards the old result while retaining that bounded wait. Unmounting
-aborts the pending transport where supported and clears the deadline. Late results
-are ignored, including when the native transport does not honor cancellation.
+the gateway or unmounting cancels the pending wait, clears its deadline and aborts
+the transport where supported. A gateway change enables a new manual attempt
+without waiting for the previous gateway to respond; it does not start one
+automatically. Equivalent trailing-slash spellings keep the current attempt.
+Late results are ignored, including when the native transport does not honor
+cancellation.
 
 A timeout or cancellation cannot undo an organization request already sent to the
-server. Check the gateway before starting another attempt: the organization may
-already exist. No automatic retry is made.
+server. Check the gateway used by the cancelled attempt before authenticating there
+again: the organization may already exist. No automatic retry is made.
 
 After a token is generated, a synchronous exception or asynchronous rejection from
 `onTokenReceived` leaves authentication successful and displays a callback warning.

@@ -80,6 +80,10 @@ the SDK does not resend either request or repeat the callback automatically. An
 asynchronous callback does not extend the authentication loading state or deadline;
 late callback failures are ignored after a gateway change, unmount or newer attempt.
 
+Authentication failure diagnostics use fixed messages and omit gateway response
+bodies and caught exceptions, which can contain API keys or tokens. Existing
+application-visible gateway and request error messages are preserved.
+
 ### Using the Connection Button
 
 ```tsx

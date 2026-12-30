@@ -116,14 +116,14 @@ const Auth = ({ onTokenReceived, gatewayUrl = 'https://gateway.dev.netsepio.com/
                     ? orgData.message : 'Failed to create organization';
                 setErrorMsg(msg);
                 setStatus('error');
-                console.error('Org creation error:', orgData);
+                console.error('Organization creation failed');
                 return;
             }
             const apiKey = orgData?.api_key;
             if (typeof apiKey !== 'string' || !apiKey.trim()) {
                 setErrorMsg('No API key returned');
                 setStatus('error');
-                console.error('No API key in orgData:', orgData);
+                console.error('No valid API key returned during authentication');
                 return;
             }
             // Step 2: Get token
@@ -142,14 +142,14 @@ const Auth = ({ onTokenReceived, gatewayUrl = 'https://gateway.dev.netsepio.com/
                     ? tokenData.message : 'Failed to generate token';
                 setErrorMsg(msg);
                 setStatus('error');
-                console.error('Token generation error:', tokenData);
+                console.error('Token generation failed');
                 return;
             }
             const token = tokenData?.payload?.token || tokenData?.payload?.Token;
             if (typeof token !== 'string' || !token.trim()) {
                 setErrorMsg('No token returned');
                 setStatus('error');
-                console.error('No token in tokenData:', tokenData);
+                console.error('No valid token returned during authentication');
                 return;
             }
             setStatus('success');
@@ -162,7 +162,7 @@ const Auth = ({ onTokenReceived, gatewayUrl = 'https://gateway.dev.netsepio.com/
                 : e && typeof e === 'object' && 'message' in e ? e.message : undefined;
             setErrorMsg(typeof message === 'string' && message.trim() ? message : 'Unknown error');
             setStatus('error');
-            console.error('Auth error:', e);
+            console.error('Authentication failed');
         }
         finally {
             clearTimeout(deadline);

@@ -9,14 +9,17 @@ export const Auth: React.FC<AuthProps> = ({ onTokenReceived }) => {
   const [isLoading, setIsLoading] = useState(false);
   const [status, setStatus] = useState<'idle' | 'success' | 'error'>('idle');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [deliveryWarning, setDeliveryWarning] = useState<string | null>(null);
   const mounted = useRef(true);
   const pendingAttempts = useRef(new Set<() => void>());
+  const latestAttempt = useRef(0);
 
   useEffect(() => {
     mounted.current = true;
     const attempts = pendingAttempts.current;
     return () => {
       mounted.current = false;
+      latestAttempt.current++;
       attempts.forEach(cancel => cancel());
       attempts.clear();
     };
@@ -24,9 +27,11 @@ export const Auth: React.FC<AuthProps> = ({ onTokenReceived }) => {
 
   const handleAuth = async () => {
     if (!mounted.current) return;
+    const attempt = ++latestAttempt.current;
     setIsLoading(true);
     setStatus('idle');
     setErrorMsg(null);
+    setDeliveryWarning(null);
     const controller = typeof AbortController === 'function' ? new AbortController() : undefined;
     let timeout: ReturnType<typeof setTimeout> | undefined;
     let cancelled = false;
@@ -95,7 +100,16 @@ export const Auth: React.FC<AuthProps> = ({ onTokenReceived }) => {
       }
 
       setStatus('success');
-      onTokenReceived(token);
+      const reportDeliveryFailure = () => {
+        if (isCurrent() && attempt === latestAttempt.current) {
+          setDeliveryWarning('The application could not finish handling the generated token. Check the application before creating another organization.');
+        }
+      };
+      try {
+        Promise.resolve(onTokenReceived(token)).catch(reportDeliveryFailure);
+      } catch {
+        reportDeliveryFailure();
+      }
     } catch (e: any) {
       if (isCurrent()) {
         setErrorMsg(e?.message || 'Unknown error');
@@ -126,6 +140,7 @@ export const Auth: React.FC<AuthProps> = ({ onTokenReceived }) => {
       {status === 'error' && (
         <Text style={styles.error}>{errorMsg || 'Something went wrong. Try again.'}</Text>
       )}
+      {deliveryWarning && <Text style={styles.warning}>{deliveryWarning}</Text>}
     </View>
   );
 };
@@ -156,6 +171,11 @@ const styles = StyleSheet.create({
   },
   error: {
     color: '#ef4444',
+    fontSize: 16,
+    marginTop: 8,
+  },
+  warning: {
+    color: '#92400e',
     fontSize: 16,
     marginTop: 8,
   },

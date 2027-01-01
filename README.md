@@ -70,6 +70,15 @@ requests when the platform supports `AbortController`. Late responses cannot del
 a token, and the SDK does not retry automatically. Organization creation may have
 completed on the gateway despite a timeout; check the gateway before trying again.
 
+`onTokenReceived` may return a promise. A thrown or rejected application callback
+does not turn successful token generation into an authentication error. `Auth`
+keeps the success result and shows a warning to check the application before
+creating another organization, without displaying or logging callback error
+details. A pending callback does not keep authentication busy or extend the
+network deadline. Late callback failures are ignored after unmounting, an effect
+restart, or the start of another authentication attempt. The SDK does not retry
+the callback or create another organization automatically.
+
 ### Using the Connection Button
 
 ```tsx
@@ -272,7 +281,7 @@ The authentication component that handles organization creation and token genera
 
 #### Props
 
-- `onTokenReceived`: Callback function that receives the generated token
+- `onTokenReceived`: Callback function that receives the generated token; thrown errors and rejected promises are handled as application delivery failures
 
 ### useVPN Hook
 

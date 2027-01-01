@@ -40,17 +40,58 @@ const Auth = ({ onTokenReceived }) => {
     const [isLoading, setIsLoading] = (0, react_1.useState)(false);
     const [status, setStatus] = (0, react_1.useState)('idle');
     const [errorMsg, setErrorMsg] = (0, react_1.useState)(null);
+    const [deliveryWarning, setDeliveryWarning] = (0, react_1.useState)(null);
+    const mounted = (0, react_1.useRef)(true);
+    const pendingAttempts = (0, react_1.useRef)(new Set());
+    const latestAttempt = (0, react_1.useRef)(0);
+    (0, react_1.useEffect)(() => {
+        mounted.current = true;
+        const attempts = pendingAttempts.current;
+        return () => {
+            mounted.current = false;
+            latestAttempt.current++;
+            attempts.forEach(cancel => cancel());
+            attempts.clear();
+        };
+    }, []);
     const handleAuth = async () => {
+        if (!mounted.current)
+            return;
+        const attempt = ++latestAttempt.current;
         setIsLoading(true);
         setStatus('idle');
         setErrorMsg(null);
+        setDeliveryWarning(null);
+        const controller = typeof AbortController === 'function' ? new AbortController() : undefined;
+        let timeout;
+        let cancelled = false;
+        let cancelAttempt = () => { };
+        const deadline = new Promise((_, reject) => {
+            cancelAttempt = () => {
+                cancelled = true;
+                clearTimeout(timeout);
+                reject(new Error('Authentication cancelled'));
+                controller?.abort();
+            };
+            timeout = setTimeout(() => {
+                reject(new Error('Authentication timed out. Organization creation may have completed; check the gateway before trying again.'));
+                controller?.abort();
+            }, 30000);
+        });
+        pendingAttempts.current.add(cancelAttempt);
+        const isCurrent = () => !cancelled && mounted.current;
         try {
             // Step 1: Create organization
-            const orgRes = await fetch('https://gateway.dev.netsepio.com/api/v1.1/organisation', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-            });
-            const orgData = await orgRes.json();
+            const orgRes = await Promise.race([fetch('https://gateway.dev.netsepio.com/api/v1.1/organisation', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    signal: controller?.signal,
+                }), deadline]);
+            if (!isCurrent())
+                return;
+            const orgData = await Promise.race([orgRes.json(), deadline]);
+            if (!isCurrent())
+                return;
             if (!orgRes.ok) {
                 const msg = orgData?.message || 'Failed to create organization';
                 setErrorMsg(msg);
@@ -66,11 +107,16 @@ const Auth = ({ onTokenReceived }) => {
                 return;
             }
             // Step 2: Get token
-            const tokenRes = await fetch('https://gateway.dev.netsepio.com/api/v1.1/organisation/token', {
-                method: 'GET',
-                headers: { 'X-ORG-API-KEY': apiKey },
-            });
-            const tokenData = await tokenRes.json();
+            const tokenRes = await Promise.race([fetch('https://gateway.dev.netsepio.com/api/v1.1/organisation/token', {
+                    method: 'GET',
+                    headers: { 'X-ORG-API-KEY': apiKey },
+                    signal: controller?.signal,
+                }), deadline]);
+            if (!isCurrent())
+                return;
+            const tokenData = await Promise.race([tokenRes.json(), deadline]);
+            if (!isCurrent())
+                return;
             if (!tokenRes.ok) {
                 const msg = tokenData?.message || 'Failed to generate token';
                 setErrorMsg(msg);
@@ -86,15 +132,30 @@ const Auth = ({ onTokenReceived }) => {
                 return;
             }
             setStatus('success');
-            onTokenReceived(token);
+            const reportDeliveryFailure = () => {
+                if (isCurrent() && attempt === latestAttempt.current) {
+                    setDeliveryWarning('The application could not finish handling the generated token. Check the application before creating another organization.');
+                }
+            };
+            try {
+                Promise.resolve(onTokenReceived(token)).catch(reportDeliveryFailure);
+            }
+            catch {
+                reportDeliveryFailure();
+            }
         }
         catch (e) {
-            setErrorMsg(e?.message || 'Unknown error');
-            setStatus('error');
-            console.error('Auth error:', e);
+            if (isCurrent()) {
+                setErrorMsg(e?.message || 'Unknown error');
+                setStatus('error');
+                console.error('Auth error:', e);
+            }
         }
         finally {
-            setIsLoading(false);
+            clearTimeout(timeout);
+            pendingAttempts.current.delete(cancelAttempt);
+            if (isCurrent())
+                setIsLoading(false);
         }
     };
     return (<react_native_1.View style={styles.container}>
@@ -103,6 +164,7 @@ const Auth = ({ onTokenReceived }) => {
       </react_native_1.TouchableOpacity>
       {status === 'success' && <react_native_1.Text style={styles.success}>Token generated!</react_native_1.Text>}
       {status === 'error' && (<react_native_1.Text style={styles.error}>{errorMsg || 'Something went wrong. Try again.'}</react_native_1.Text>)}
+      {deliveryWarning && <react_native_1.Text style={styles.warning}>{deliveryWarning}</react_native_1.Text>}
     </react_native_1.View>);
 };
 exports.Auth = Auth;
@@ -132,6 +194,11 @@ const styles = react_native_1.StyleSheet.create({
     },
     error: {
         color: '#ef4444',
+        fontSize: 16,
+        marginTop: 8,
+    },
+    warning: {
+        color: '#92400e',
         fontSize: 16,
         marginTop: 8,
     },

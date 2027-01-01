@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, ActivityIndicator } from 'react-native';
 
 interface AuthProps {
@@ -9,18 +9,57 @@ export const Auth: React.FC<AuthProps> = ({ onTokenReceived }) => {
   const [isLoading, setIsLoading] = useState(false);
   const [status, setStatus] = useState<'idle' | 'success' | 'error'>('idle');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [deliveryWarning, setDeliveryWarning] = useState<string | null>(null);
+  const mounted = useRef(true);
+  const pendingAttempts = useRef(new Set<() => void>());
+  const latestAttempt = useRef(0);
+
+  useEffect(() => {
+    mounted.current = true;
+    const attempts = pendingAttempts.current;
+    return () => {
+      mounted.current = false;
+      latestAttempt.current++;
+      attempts.forEach(cancel => cancel());
+      attempts.clear();
+    };
+  }, []);
 
   const handleAuth = async () => {
+    if (!mounted.current) return;
+    const attempt = ++latestAttempt.current;
     setIsLoading(true);
     setStatus('idle');
     setErrorMsg(null);
+    setDeliveryWarning(null);
+    const controller = typeof AbortController === 'function' ? new AbortController() : undefined;
+    let timeout: ReturnType<typeof setTimeout> | undefined;
+    let cancelled = false;
+    let cancelAttempt = () => {};
+    const deadline = new Promise<never>((_, reject) => {
+      cancelAttempt = () => {
+        cancelled = true;
+        clearTimeout(timeout);
+        reject(new Error('Authentication cancelled'));
+        controller?.abort();
+      };
+      timeout = setTimeout(() => {
+        reject(new Error('Authentication timed out. Organization creation may have completed; check the gateway before trying again.'));
+        controller?.abort();
+      }, 30000);
+    });
+    pendingAttempts.current.add(cancelAttempt);
+    const isCurrent = () => !cancelled && mounted.current;
     try {
       // Step 1: Create organization
-      const orgRes = await fetch('https://gateway.dev.netsepio.com/api/v1.1/organisation', {
+      const orgRes = await Promise.race([fetch('https://gateway.dev.netsepio.com/api/v1.1/organisation', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-      });
-      const orgData = await orgRes.json();
+        signal: controller?.signal,
+      }), deadline]);
+      if (!isCurrent()) return;
+      const orgData = await Promise.race([orgRes.json(), deadline]);
+      if (!isCurrent()) return;
       if (!orgRes.ok) {
         const msg = orgData?.message || 'Failed to create organization';
         setErrorMsg(msg);
@@ -37,11 +76,14 @@ export const Auth: React.FC<AuthProps> = ({ onTokenReceived }) => {
       }
 
       // Step 2: Get token
-      const tokenRes = await fetch('https://gateway.dev.netsepio.com/api/v1.1/organisation/token', {
+      const tokenRes = await Promise.race([fetch('https://gateway.dev.netsepio.com/api/v1.1/organisation/token', {
         method: 'GET',
         headers: { 'X-ORG-API-KEY': apiKey },
-      });
-      const tokenData = await tokenRes.json();
+        signal: controller?.signal,
+      }), deadline]);
+      if (!isCurrent()) return;
+      const tokenData = await Promise.race([tokenRes.json(), deadline]);
+      if (!isCurrent()) return;
       if (!tokenRes.ok) {
         const msg = tokenData?.message || 'Failed to generate token';
         setErrorMsg(msg);
@@ -58,13 +100,26 @@ export const Auth: React.FC<AuthProps> = ({ onTokenReceived }) => {
       }
 
       setStatus('success');
-      onTokenReceived(token);
+      const reportDeliveryFailure = () => {
+        if (isCurrent() && attempt === latestAttempt.current) {
+          setDeliveryWarning('The application could not finish handling the generated token. Check the application before creating another organization.');
+        }
+      };
+      try {
+        Promise.resolve(onTokenReceived(token)).catch(reportDeliveryFailure);
+      } catch {
+        reportDeliveryFailure();
+      }
     } catch (e: any) {
-      setErrorMsg(e?.message || 'Unknown error');
-      setStatus('error');
-      console.error('Auth error:', e);
+      if (isCurrent()) {
+        setErrorMsg(e?.message || 'Unknown error');
+        setStatus('error');
+        console.error('Auth error:', e);
+      }
     } finally {
-      setIsLoading(false);
+      clearTimeout(timeout);
+      pendingAttempts.current.delete(cancelAttempt);
+      if (isCurrent()) setIsLoading(false);
     }
   };
 
@@ -85,6 +140,7 @@ export const Auth: React.FC<AuthProps> = ({ onTokenReceived }) => {
       {status === 'error' && (
         <Text style={styles.error}>{errorMsg || 'Something went wrong. Try again.'}</Text>
       )}
+      {deliveryWarning && <Text style={styles.warning}>{deliveryWarning}</Text>}
     </View>
   );
 };
@@ -118,4 +174,9 @@ const styles = StyleSheet.create({
     fontSize: 16,
     marginTop: 8,
   },
-}); 
+  warning: {
+    color: '#92400e',
+    fontSize: 16,
+    marginTop: 8,
+  },
+});

@@ -20,6 +20,11 @@ function loadExample() {
   const modules = {
     react: {
       useCallback: fn => fn,
+      useRef: initial => {
+        const index = cursor++;
+        if (!(index in state)) state[index] = { current: initial };
+        return state[index];
+      },
       useState: initial => {
         const index = cursor++;
         if (!(index in state)) state[index] = initial;
@@ -98,4 +103,97 @@ test('the exported example retains modal dismissal and successful client creatio
   expect(find(screen, 'Modal')).toBeUndefined();
   find(screen, 'ConnectionButton').props.onConnect();
   expect(app.connectVPN).toHaveBeenCalledWith(vpnConfig);
+});
+
+const authenticate = (app, token) => find(app.renderScreen(), 'Auth').props.onTokenReceived(token);
+const openClientCreation = app => {
+  find(app.renderScreen(), 'TouchableOpacity', props => !props.accessibilityLabel).props.onPress();
+  return find(app.renderScreen(), 'ClientCreator');
+};
+
+test.each(['before rerender', 'after rerender'])(
+  'replacement authentication retires a completed configuration and retained Connect callback %s', timing => {
+    const app = loadExample();
+    authenticate(app, 'account-a-token');
+    const firstConfig = { address: '10.0.0.2/32' };
+    openClientCreation(app).props.onClientCreated({ vpnConfig: firstConfig });
+    const oldConnect = find(app.renderScreen(), 'ConnectionButton').props.onConnect;
+    oldConnect();
+    expect(app.connectVPN).toHaveBeenLastCalledWith(firstConfig);
+    app.connectVPN.mockClear();
+
+    authenticate(app, 'account-b-token');
+    if (timing === 'after rerender') app.renderScreen();
+    oldConnect();
+    find(app.renderScreen(), 'ConnectionButton').props.onConnect();
+    expect(app.connectVPN).not.toHaveBeenCalled();
+
+    const creator = openClientCreation(app);
+    expect(creator.props.apiConfig.token).toBe('account-b-token');
+    const nextConfig = { address: '10.0.0.3/32' };
+    creator.props.onClientCreated({ vpnConfig: nextConfig });
+    find(app.renderScreen(), 'ConnectionButton').props.onConnect();
+    expect(app.connectVPN).toHaveBeenCalledTimes(1);
+    expect(app.connectVPN).toHaveBeenCalledWith(nextConfig);
+  },
+);
+
+test.each(['before rerender', 'after rerender'])(
+  'replacement authentication ignores a retained creation callback %s', timing => {
+    const app = loadExample();
+    authenticate(app, 'account-a-token');
+    const oldCreated = openClientCreation(app).props.onClientCreated;
+    authenticate(app, 'account-b-token');
+    if (timing === 'before rerender') {
+      oldCreated({ vpnConfig: { address: '10.0.0.2/32' } });
+      expect(find(app.renderScreen(), 'Modal')).toBeUndefined();
+    }
+    const currentCreator = openClientCreation(app);
+    oldCreated({ vpnConfig: { address: '10.0.0.2/32' } });
+    expect(find(app.renderScreen(), 'Modal')).toBeDefined();
+    find(app.renderScreen(), 'ConnectionButton').props.onConnect();
+    expect(app.connectVPN).not.toHaveBeenCalled();
+    const currentConfig = { address: '10.0.0.3/32' };
+    currentCreator.props.onClientCreated({ vpnConfig: currentConfig });
+    expect(find(app.renderScreen(), 'Modal')).toBeUndefined();
+    find(app.renderScreen(), 'ConnectionButton').props.onConnect();
+    expect(app.connectVPN).toHaveBeenCalledWith(currentConfig);
+  },
+);
+
+test('returning to a previous token does not restore callbacks from its previous session', () => {
+  const app = loadExample();
+  authenticate(app, 'account-a-token');
+  const oldCreated = openClientCreation(app).props.onClientCreated;
+  const firstConfig = { address: '10.0.0.2/32' };
+  oldCreated({ vpnConfig: firstConfig });
+  const oldConnect = find(app.renderScreen(), 'ConnectionButton').props.onConnect;
+  authenticate(app, 'account-b-token');
+  authenticate(app, 'account-a-token');
+  oldConnect();
+  const currentCreator = openClientCreation(app);
+  oldCreated({ vpnConfig: firstConfig });
+  expect(find(app.renderScreen(), 'Modal')).toBeDefined();
+  find(app.renderScreen(), 'ConnectionButton').props.onConnect();
+  expect(app.connectVPN).not.toHaveBeenCalled();
+  const nextConfig = { address: '10.0.0.4/32' };
+  currentCreator.props.onClientCreated({ vpnConfig: nextConfig });
+  find(app.renderScreen(), 'ConnectionButton').props.onConnect();
+  expect(app.connectVPN).toHaveBeenCalledWith(nextConfig);
+});
+
+test('repeated delivery of the same token preserves pending and completed current configuration', () => {
+  const app = loadExample();
+  authenticate(app, 'account-a-token');
+  const creator = openClientCreation(app);
+  authenticate(app, 'account-a-token');
+  expect(find(app.renderScreen(), 'Modal')).toBeDefined();
+  const currentConfig = { address: '10.0.0.2/32' };
+  creator.props.onClientCreated({ vpnConfig: currentConfig });
+  const connect = find(app.renderScreen(), 'ConnectionButton').props.onConnect;
+  authenticate(app, 'account-a-token');
+  connect();
+  find(app.renderScreen(), 'ConnectionButton').props.onConnect();
+  expect(app.connectVPN).toHaveBeenCalledTimes(2);
+  expect(app.connectVPN).toHaveBeenLastCalledWith(currentConfig);
 });

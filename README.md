@@ -136,7 +136,7 @@ const VPNStatus = () => {
 
 ### Complete Example
 
-Here's a complete example showing the expected flow: authenticate, create a client, store the returned `vpnConfig`, and connect with that config.
+Here's a complete example showing the expected flow: authenticate, create a client, store the returned `vpnConfig`, and connect with that config. Replacing the authentication token clears the stored configuration and closes client creation. Callbacks retained from an earlier authentication cannot reconnect or restore its configuration, even if a later authentication returns to the same token. Repeated delivery of the current token preserves its configuration. This only retires the example's stored configuration; it does not disconnect an existing tunnel or undo gateway requests.
 
 ```tsx
 import {
@@ -149,29 +149,43 @@ import {
   type VPNConfig,
 } from 'erebrus-react-native-sdk';
 import { Modal, SafeAreaView, StyleSheet, Text, TouchableOpacity } from 'react-native';
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 
 const VPNScreen = () => {
   const { vpnStatus, isConnecting, isDisconnecting, connectVPN, disconnectVPN } = useVPN();
   const [token, setToken] = useState('');
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [vpnConfig, setVpnConfig] = useState<VPNConfig | null>(null);
+  const authentication = useRef({ token: '', generation: 0 });
+  const generation = authentication.current.generation;
+
+  const handleTokenReceived = useCallback((newToken: string) => {
+    if (newToken === authentication.current.token) return;
+    authentication.current = {
+      token: newToken,
+      generation: authentication.current.generation + 1,
+    };
+    setToken(newToken);
+    setVpnConfig(null);
+    setShowCreateModal(false);
+  }, []);
 
   const handleClientCreated = ({ vpnConfig }: { vpnConfig: VPNConfig }) => {
+    if (generation !== authentication.current.generation) return;
     setVpnConfig(vpnConfig);
     setShowCreateModal(false);
   };
 
   const handleConnect = useCallback(() => {
-    if (vpnConfig) {
+    if (vpnConfig && generation === authentication.current.generation) {
       connectVPN(vpnConfig);
     }
-  }, [connectVPN, vpnConfig]);
+  }, [connectVPN, vpnConfig, generation]);
 
   return (
     <SafeAreaView style={styles.container}>
       {/* Authentication Section */}
-      <Auth onTokenReceived={setToken} />
+      <Auth onTokenReceived={handleTokenReceived} />
 
       {/* VPN Status Section */}
       <StatusCard vpnStatus={vpnStatus} />
@@ -192,7 +206,17 @@ const VPNScreen = () => {
 
       {/* Create Client Modal */}
       {showCreateModal && (
-        <Modal>
+        <Modal
+          visible={showCreateModal}
+          onRequestClose={() => setShowCreateModal(false)}
+        >
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel="Close client creation"
+            onPress={() => setShowCreateModal(false)}
+          >
+            <Text>Close</Text>
+          </TouchableOpacity>
           <ClientCreator
             apiConfig={{
               token,
@@ -220,6 +244,8 @@ const styles = StyleSheet.create({
     backgroundColor: '#0f172a',
   },
 });
+
+export default App;
 ```
 
 ### Customizing the Theme
